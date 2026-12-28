@@ -2476,6 +2476,32 @@ class Iter(Generic[T], Iterator[T]):
         """
         return functools.reduce(func, self, *args)
 
+    def fold(self, initial: R, func: Callable[[R, T], R | None]) -> R:
+        """
+        |sink|
+        Start with ``initial`` and call ``func(acc, item)`` for each item
+        in order. An empty iterator returns ``initial`` unchanged.
+
+        Each return value becomes the next accumulator, except that ``None``
+        keeps the current accumulator for in-place updates like ``list.append``.
+        Use Iter.reduce_ if ``None`` should replace the accumulator.
+        For async pipelines, use ``await chain.afold(initial, func)``.
+
+        .. code-block:: python
+
+            >>> Iter([1, 2, 3]).fold(10, lambda acc, item: acc + item)
+            16
+            >>> Iter([1, 2, 3]).fold([], lambda acc, item: acc.append(item))
+            [1, 2, 3]
+
+        """
+        acc = initial
+        for item in self:
+            result = func(acc, item)
+            if result is not None:
+                acc = result
+        return acc
+
     def starreduce(self, function: Callable[..., T], initializer=0) -> "T":
         """
         |sink|
@@ -8071,6 +8097,26 @@ class AIter(Iter[T]):
             acc = await _awaited(func(acc, v))
         return acc
 
+    async def afold(self, initial, func):
+        """|sink| Asynchronous Iter.fold_. ``func`` may be sync or async.
+        A result of ``None`` keeps the current accumulator.
+
+        .. code-block:: python
+
+            >>> import asyncio
+            >>> async def add(acc, item):
+            ...     return acc + item
+            >>> asyncio.run(Iter([1, 2, 3]).to_async().afold(10, add))
+            16
+
+        """
+        acc = initial
+        async for item in self:
+            result = await _awaited(func(acc, item))
+            if result is not None:
+                acc = result
+        return acc
+
     async def adict(self) -> "Dict":
         """|sink| Asynchronous dict_: consume (key, value) pairs into a dict.
 
@@ -8953,6 +8999,9 @@ class AIter(Iter[T]):
 
     def reduce(self, *args, **kwargs):
         raise _sync_sink_error("reduce", "areduce")
+
+    def fold(self, *args, **kwargs):
+        raise _sync_sink_error("fold", "afold")
 
     def starreduce(self, *args, **kwargs):
         raise _sync_sink_error("starreduce", "astarreduce")

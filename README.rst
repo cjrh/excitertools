@@ -2119,6 +2119,30 @@ work but it'll be easier to use Iter.groupby_.
 
 
 
+.. _Iter.fold:
+
+
+|sink| ``Iter.fold(self, initial: R, func: Callable[[R, T], R | None]) -> R``
+=============================================================================
+
+
+Start with ``initial`` and call ``func(acc, item)`` for each item
+in order. An empty iterator returns ``initial`` unchanged.
+
+Each return value becomes the next accumulator, except that ``None``
+keeps the current accumulator for in-place updates like ``list.append``.
+Use Iter.reduce_ if ``None`` should replace the accumulator.
+For async pipelines, use ``await chain.afold(initial, func)``.
+
+.. code-block:: python
+
+    >>> Iter([1, 2, 3]).fold(10, lambda acc, item: acc + item)
+    16
+    >>> Iter([1, 2, 3]).fold([], lambda acc, item: acc.append(item))
+    [1, 2, 3]
+
+
+
 .. _Iter.starreduce:
 
 
