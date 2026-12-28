@@ -867,6 +867,20 @@ def test_ported_sinks_match_semantics():
     assert _run(lambda: A([(1, 2), (3, 4)]).astarreduce(lambda t, a, b: t + a + b, 0)) == 10
 
 
+def test_afold_accepts_sync_and_async_callbacks():
+    async def append(acc, item):
+        acc.append(item)
+
+    async def go():
+        values = []
+        assert await AIter([1, 2, 3]).afold(values, append) is values
+        assert values == [1, 2, 3]
+        assert await AIter([10, 3]).afold(10, lambda acc, item: acc - item) == -3
+        assert await AIter([]).afold(values, append) is values
+
+    _run(go)
+
+
 def test_ported_sink_default_and_false_paths():
     sentinel = object()
 
@@ -945,7 +959,7 @@ def test_sync_scalar_sink_guards_point_to_async_twin():
         return Iter(src).to_async()
 
     twins = {
-        "reduce": "areduce", "starreduce": "astarreduce", "any": "aany",
+        "reduce": "areduce", "fold": "afold", "starreduce": "astarreduce", "any": "aany",
         "all": "aall", "nth": "anth", "nth_or_last": "anth_or_last",
         "last": "alast", "one": "aone", "only": "aonly", "ilen": "ailen",
         "dotproduct": "adotproduct", "is_sorted": "ais_sorted",

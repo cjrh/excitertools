@@ -73,6 +73,22 @@ def test_map():
     assert result == 14
 
 
+def test_fold_uses_initial_and_keeps_zero_results():
+    assert Iter([10, 3]).fold(10, lambda acc, item: acc - item) == -3
+
+
+def test_fold_allows_in_place_updates():
+    values = []
+    result = Iter([1, 2, 3]).fold(values, lambda acc, item: acc.append(item))
+    assert result is values
+    assert values == [1, 2, 3]
+
+
+def test_fold_empty_returns_initial_without_calling_func():
+    initial = object()
+    assert Iter([]).fold(initial, lambda *_: pytest.fail("unexpected call")) is initial
+
+
 def test_piecemeal_results():
     it = Iter.range(5).map(lambda x: x * 2).filter(lambda x: x > 5)
 
